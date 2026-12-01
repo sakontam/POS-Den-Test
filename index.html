@@ -883,6 +883,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    import { firebaseConfig } from './firebase-config.js';
     const $ = id => document.getElementById(id);
     const BASE = [
       { id: 'water', g: 1, n: 'น้ำเปล่า', p: 10, c: '#5bb8e6' },
@@ -1333,20 +1334,13 @@
     update();
     flush();
   </script>
-  <script type="module">
+  <script type="module" src="/src/firebase.js">
     const V = 'https://www.gstatic.com/firebasejs/13.4.0/';
     try {
       const [{ initializeApp }, { getAuth, onAuthStateChanged, signInWithEmailAndPassword }, { getFirestore, doc, setDoc, Timestamp, collection, query, where, getDocs }] =
         await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
 
-      const app = initializeApp({
-        apiKey: "AIzaSyC0QEip7itwaek2w4XW2lFrazGJLsiSojA",
-        authDomain: "pos-denocha-test.firebaseapp.com",
-        projectId: "pos-denocha-test",
-        storageBucket: "pos-denocha-test.firebasestorage.app",
-        messagingSenderId: "693120800275",
-        appId: "1:693120800275:web:a41c383d36c87e70c811e6",
-      });
+      const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const db = getFirestore(app);
 
