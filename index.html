@@ -147,7 +147,7 @@ header{flex-wrap:wrap}
 </head>
 <body>
 <header>
-  <div style="display:flex;align-items:center;gap:10px"><h1>POS ร้านค้า</h1><button class="edit" id="sumBtn">สรุปยอด</button></div>
+  <div style="display:flex;align-items:center;gap:10px"><h1>POS ร้านค้า test</h1><button class="edit" id="sumBtn">สรุปยอด</button></div>
   <div class="today" id="today"></div>
 </header>
 <main id="menu"></main>
@@ -223,6 +223,7 @@ header{flex-wrap:wrap}
     <div class="ph"><h2>สรุปยอดขาย</h2><button class="ghost" id="rclose">ปิด</button></div>
     <div class="quick r4" id="rchips"><button data-r="today">วันนี้</button><button data-r="yest">เมื่อวาน</button><button data-r="7">7 วัน</button><button data-r="month">เดือนนี้</button></div>
     <input id="rdate" type="date">
+    <button class="ghost" id="rmode" style="width:100%;margin-top:12px">📊 ดูแบบกราฟ</button>
     <div id="rinfo" style="margin:12px 0 0;color:var(--muted);font-size:14px"></div>
     <div id="rbody"></div>
   </div>
@@ -662,7 +663,9 @@ function chartItems(items) {
   const mx = r[0][1];
   return '<div class="rh">สินค้าขายดี (ตามยอดเงิน)</div>' + r.map(x => '<div class="hb"><span>' + esc(x[0]) + '</span><div><i style="width:' + Math.max(2, x[1] / mx * 100) + '%"></i></div><b>' + fmt(x[1]) + '</b></div>').join('');
 }
+let rmode = 'table', lastRep = null;
 function renderReport(bills, from, to) {
+  lastRep = [bills, from, to];
   let total = 0, cash = 0, scan = 0;
   const items = {}, days = {};
   bills.forEach(b => {
@@ -676,16 +679,15 @@ function renderReport(bills, from, to) {
   const rows = (o, f) => Object.keys(o).sort((a, c) => f(o[c]) - f(o[a])).map(k => [k, o[k]]);
   let h = '<div class="sg"><div><small>จำนวนบิล</small><b>' + bills.length + '</b></div><div><small>ยอดรวม</small><b>' + fmt(total) +
     '</b></div><div><small>เงินสด</small><b>' + fmt(cash) + '</b></div><div><small>แสกนจ่าย</small><b>' + fmt(scan) + '</b></div></div>';
-  h += chartPay(cash, scan, total);
-  h += Object.keys(days).length > 1 ? chartDays(days, from, to) : chartHours(bills);
+  const sgHtml = h;
+  const ch = chartPay(cash, scan, total) + (Object.keys(days).length > 1 ? chartDays(days, from, to) : chartHours(bills)) + chartItems(items);
   if (Object.keys(days).length > 1) {
     h += '<div class="rh">แยกรายวัน</div><table class="tb">' + Object.keys(days).sort().reverse().map(k =>
       '<tr><td>' + k + '</td><td>' + days[k].n + ' บิล</td><td>' + fmt(days[k].t) + '</td></tr>').join('') + '</table>';
   }
-  h += chartItems(items);
   h += '<div class="rh">สินค้าที่ขาย</div><table class="tb">' + rows(items, x => x.amt).map(r =>
     '<tr><td>' + esc(r[0]) + '</td><td>' + rd(r[1].qty) + '</td><td>' + fmt(r[1].amt) + '</td></tr>').join('') + '</table>';
-  $('rbody').innerHTML = h;
+  $('rbody').innerHTML = rmode === 'chart' ? sgHtml + ch : h;
 }
 let rseq = 0;
 async function loadReport(from, to) {
@@ -707,7 +709,13 @@ function pickRange(k) {
   $('rdate').value = r[0] === r[1] ? r[0] : '';
   loadReport(r[0], r[1]);
 }
-$('sumBtn').addEventListener('click', () => { $('rov').classList.add('open'); pickRange('today'); });
+function setRMode(m) {
+  rmode = m;
+  $('rmode').textContent = m === 'chart' ? '📋 ดูแบบตาราง' : '📊 ดูแบบกราฟ';
+  if (lastRep) renderReport(lastRep[0], lastRep[1], lastRep[2]);
+}
+$('rmode').addEventListener('click', () => setRMode(rmode === 'chart' ? 'table' : 'chart'));
+$('sumBtn').addEventListener('click', () => { setRMode('table'); $('rov').classList.add('open'); pickRange('today'); });
 $('rchips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) pickRange(b.dataset.r); });
 $('rdate').addEventListener('change', () => {
   const v = $('rdate').value;
